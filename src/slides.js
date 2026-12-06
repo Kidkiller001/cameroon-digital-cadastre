@@ -10,7 +10,7 @@ const sourceLinks = (...keys) => `<div class="slide-sources">${keys.map((key) =>
 }).join('')}</div>`
 
 const heading = (eyebrow, title, lead = '') => `<div class="slide-heading" data-reveal>
-  <div class="eyebrow"><span></span>${eyebrow}</div>
+  ${eyebrow ? `<div class="eyebrow"><span></span>${eyebrow}</div>` : ''}
   <h1 id="slide-title" tabindex="-1">${title}</h1>
   ${lead ? `<p class="lead">${lead}</p>` : ''}
 </div>`
@@ -21,76 +21,57 @@ function facts(items) {
   ).join('')}</div>`
 }
 
-function segmentButtons(group, labels, selected) {
-  return `<div class="segments" role="group" aria-label="${group === 'case' ? 'Fictional case' : 'Target scenario'}">${labels.map((label, index) =>
-    `<button type="button" data-choice="${group}" data-value="${index}" aria-pressed="${index === selected}">${label}</button>`
-  ).join('')}</div>`
-}
-
-export function casePanel(index) {
-  const item = cases[index]
-  return `<div class="case-sheet">
-    <div class="case-banner"><span>${icon('folder-open')}${item.ref}</span><span>Fictional request</span></div>
-    <div class="case-body">
-      <div class="case-evidence"><h2>Evidence reviewed</h2>
-      ${item.evidence.map(([label, status]) => `<div class="file-line">${icon('file-text')}<span>${label}</span><strong class="status ${['Missing', 'Conflicts'].includes(status) ? 'flag' : ''}">${status}</strong></div>`).join('')}</div>
-      <div class="case-outcome ${item.tone}">
-        <div class="outcome-icon">${icon(item.icon)}</div><h2>${item.result}</h2><p>${item.detail}</p>
-        <div class="next-action"><span>Next action</span><strong>${item.next}</strong></div>
-      </div>
-    </div>
+function targetChart() {
+  const change = (before, after) => Math.round((after / before - 1) * 100)
+  return `<div class="target-chart" data-reveal>
+    <div class="chart-key"><span class="key-before">Assumed baseline</span><span class="key-after">Pilot target</span></div>
+    ${targets.map(({ label, before, after: [, base], max, unit }) => {
+      const delta = change(before, base)
+      return `<div class="target-row">
+        <h2>${label}<small>${unit}</small></h2>
+        <div class="target-bars">
+          <div class="target-track"><span class="sr-only">Assumed baseline </span><div class="bar-fill target-before" aria-hidden="true" style="--ratio:${before / max}"></div><strong>${number.format(before)}</strong></div>
+          <div class="target-track"><span class="sr-only">Pilot target </span><div class="bar-fill target-after" aria-hidden="true" style="--ratio:${base / max}"></div><strong>${number.format(base)}</strong></div>
+        </div>
+        <strong class="target-delta" aria-label="${Math.abs(delta)} percent ${delta >= 0 ? 'increase' : 'decrease'}">${delta >= 0 ? '+' : '−'}${Math.abs(delta)}%</strong>
+      </div>`
+    }).join('')}
   </div>`
 }
 
-export function targetPanel(index) {
-  return targets.map(({ label, before, after, max, unit }) => `<div class="target-card">
-    <h2>${label}</h2>
-    <div class="target-pair"><strong>${number.format(before)}</strong>${icon('arrow-right')}<strong>${number.format(after[index])}</strong><small>${unit}</small></div>
-    <div class="bar target-before" aria-hidden="true"><div class="bar-fill" style="--value:${before / max * 100}%"></div></div>
-    <div class="bar target-after" aria-hidden="true"><div class="bar-fill" style="--value:${after[index] / max * 100}%"></div></div>
-  </div>`).join('')
-}
-
-export const chapters = ['Problem', 'Evidence', 'Proposal', 'Outcomes']
+const mapSlide = (id, name, mapStep, eyebrow, title, lead, notes) => ({
+  id, name, mapStep, notes,
+  render: () => mapPanel(),
+  mapCopy: () => heading(eyebrow, title, lead),
+})
 
 export const slides = [
   {
-    id: 'the-story', chapter: 0, name: 'She paid for the land',
+    id: 'the-story', name: 'She paid for the land',
     notes: 'Tell this as a fictional composite. Nadia believes she can start building. Then a stranger arrives with a different plan and points to the same corner. Both people have paperwork. At the office, one file is missing and the plans overlap. The question is how a citizen can find out what was actually checked and who can act next.',
     render: () => `<div class="hero-layout">
       <div class="hero-copy">
         ${heading('A fictional story near Yaoundé', 'She paid for<br>the land.<br><em>So did he.</em>')}
-        <p class="lead" data-reveal>Nadia comes to mark out her future home. A stranger arrives with a different plan for the same plot.</p>
+        <p class="lead" data-reveal>A stranger arrives at Nadia’s plot with a different plan for the same land.</p>
         <div class="hero-line" data-reveal>${icon('corner-down-right')} <span>At the registry, one file is missing.</span></div>
       </div>
       <figure class="story-image" data-reveal>
         <img src="${storyImage}" width="1536" height="1024" alt="Fictional illustration of a woman holding a document at a staked plot outside Yaoundé" fetchpriority="high">
-        <figcaption><span class="live-dot"></span>Illustration of the opening scenario</figcaption>
-        <span class="image-corner top" aria-hidden="true"></span><span class="image-corner bottom" aria-hidden="true"></span>
       </figure>
     </div>`,
   },
+  mapSlide('the-conflict', 'Cameroon', 0, '10 regions', 'Cameroon', '',
+    'Land verification involves public institutions across Cameroon. The dots mark major cities. Advance to follow Yaoundé, where the fictional opening story takes place.'),
+  mapSlide('yaounde', 'Yaoundé', 1, 'Centre region', 'Yaoundé', '',
+    'The map follows the Centre region to Yaoundé and then into a street block. Soa, the proposed pilot site, is northeast of the capital. The road network is based on OpenStreetMap.'),
+  mapSlide('parcels', 'Who owns what?', 2, 'Illustrative boundaries', 'Who owns<br>what?',
+    'Two claims can point to the same plot.',
+    'These sample parcel lines follow the surrounding streets and are fictional. The map shows why overlapping plans need an examiner. MINDCAF acknowledges overlaps and double allocations. The Supreme Court describes falsified records, ignored objections and contradictory decisions. Soa records practical archive and coordinate problems. These sources identify types of failure without measuring disputed cases in Soa.'),
   {
-    id: 'the-conflict', chapter: 0, name: 'Two claims. One plot.',
-    notes: 'Let the map move from Cameroon to Yaoundé and then to the six fictional parcels. Ask the audience who can verify a claim. Actual national boundaries and city streets provide geographic context. An overlap is a reason for competent staff to examine the records. The ministry acknowledges overlaps and double allocations. The Supreme Court describes falsified records, ignored objections and contradictory decisions. These sources identify types of failure. They do not quantify how often each occurs in Soa.',
-    render: () => `<div class="split-layout">
-      <div class="split-copy">
-        ${heading('Where verification breaks', 'Two claims.<br>One plot.')}
-        ${facts([
-          ['map', 'Boundaries overlap', 'A plan can point to the wrong plot.'],
-          ['folder-x', 'Proof is hard to retrieve', 'A source file may be missing or held elsewhere.'],
-          ['git-compare', 'Decisions disagree', 'A later decision might change only part of a title.'],
-        ])}
-        ${sourceLinks('ministry', 'court', 'soa')}
-      </div>
-      ${mapPanel()}
-    </div>`,
-  },
-  {
-    id: 'national-evidence', chapter: 1, name: 'What households reported',
+    id: 'national-evidence', name: 'What households reported',
     notes: 'INS surveyed 8,738 households in 2021. These are weighted national estimates and the denominator is all households in the relevant population. Urban and rural rates differ by 9.9 percentage points. Other occupancy includes tenants and other situations. These are occupancy figures, so the survey cannot estimate the rate of disputed land records.',
     render: () => `<div class="stack-layout">
-      ${heading('Cameroon · 2021 household survey', 'How common is a title?', 'The national survey asked households about the home they lived in.')}
+      ${heading('Cameroon · 2021 household survey', 'How common is a title?')}
       <div class="evidence-grid" data-reveal>
         <article class="chart-card national">
           <div class="chart-label">Share of all households</div>
@@ -113,19 +94,15 @@ export const slides = [
     </div>`,
   },
   {
-    id: 'soa-evidence', chapter: 1, name: 'A closer look at Soa',
+    id: 'soa-evidence', name: 'A closer look at Soa',
     notes: 'The 2025 phase III report counted 6,050 properties, 5,495 built and 555 unbuilt. This chart uses only the 3,473 built-property entries with a self-declared owner. It counts declarations, not validated titles or unique households. The earlier municipal and fiscal work documents practical barriers. It gives us a setting to learn from. Service participation and record access would still have to be arranged.',
     render: () => `<div class="split-layout">
       <div class="split-copy">
-        ${heading('Soa · Published field survey', 'A closer look<br>at Soa.', 'Of 3,473 built-property records with a self-declared owner, 1,097 reported having a title.')}
-        ${facts([
-          ['map-pin', 'Why Soa?', 'Earlier municipal work documented archive and coordinate problems.'],
-          ['focus', 'Proposed scope', 'One service journey for checking existing land titles.'],
-        ])}
+        ${heading('Soa · Published field survey', 'A closer look<br>at Soa.', 'Records for 3,473 built properties with a self-declared owner.')}
         ${sourceLinks('soa')}
       </div>
       <figure class="chart-card soa-card" data-reveal>
-        <div class="chart-label">Declared title status · 3,473 records</div>
+
         <div class="soa-chart">
           <div class="donut" role="img" aria-label="31.6 percent title reported, 35.9 percent in progress, 24.9 percent no title reported, 7.6 percent did not disclose">
             <div><strong>31.6<span>%</span></strong><small>Reported a title</small></div>
@@ -142,28 +119,31 @@ export const slides = [
     </div>`,
   },
   {
-    id: 'workflow', chapter: 2, name: 'One request, one case file',
+    id: 'workflow', name: 'One request, one case file',
     notes: 'The citizen can start at an assisted desk or through a permitted digital channel. The case reference tracks service progress and links to the existing title and parcel references. Examiners record missing or conflicting evidence. The designated public authority approves a response, returns it for more work or refers the issue. Challenges link back to the same case.',
     render: () => `<div class="stack-layout">
-      ${heading('Proposed verification workflow', 'One request, one case file.', 'Start at an assisted desk or through permitted digital access. Both channels lead to the same workflow.')}
-      <div class="workflow" data-reveal>${steps.map(([symbol, name, detail], index) =>
-        `<article class="workflow-step"><div class="step-top"><span class="node-icon">${icon(symbol)}</span><span>0${index + 1}</span></div><h2>${name}</h2><p>${detail}</p></article>`
+      ${heading('Proposed verification workflow', 'One request, one case file.', 'Assisted desk or approved online access.')}
+      <div class="workflow" data-reveal>${steps.map(([symbol, name, detail]) =>
+        `<article class="workflow-step"><div class="step-top"><span class="node-icon">${icon(symbol)}</span></div><h2>${name}</h2><p>${detail}</p></article>`
       ).join('')}</div>
       <div class="workflow-loop" data-reveal>${icon('corner-down-left')} <span>Correction or challenge goes back to the original case.</span></div>
       ${sourceLinks('guide')}
     </div>`,
   },
   {
-    id: 'case-demo', chapter: 2, name: 'What if the records disagree?',
-    notes: 'Switch among the three tabs. In the first case, a designated reviewer approves an evidence-based response. In the second, the missing source stays visible and has a named next action. In the third, related and conflicting records are kept for competent review. Everything on this slide is fictional.',
-    render: (state) => `<div class="stack-layout demo-layout">
-      ${heading('Classroom demonstration', 'What if the records disagree?')}
-      <div class="control-row" data-reveal>${segmentButtons('case', cases.map(({ label }) => label), state.case)}</div>
-      <div id="case-panel" aria-live="polite" data-reveal>${casePanel(state.case)}</div>
+    id: 'case-demo', name: 'What if the records disagree?',
+    notes: 'In the first case, a designated reviewer approves an evidence-based response. In the second, the missing source stays visible and has a named next action. In the third, related and conflicting records are kept for competent review. Everything on this slide is fictional.',
+    render: () => `<div class="stack-layout demo-layout">
+      ${heading('Fictional cases', 'What if the records disagree?')}
+      <div class="case-comparison" data-reveal>${cases.map((item) => `<article class="case-example ${item.tone}">
+        <div class="outcome-icon">${icon(item.icon)}</div>
+        <h2>${item.label}</h2><p>${item.detail}</p>
+        <div class="case-result">${item.result}</div>
+      </article>`).join('')}</div>
     </div>`,
   },
   {
-    id: 'expected-output', chapter: 2, name: 'What the service produces',
+    id: 'expected-output', name: 'What the service produces',
     notes: 'The deliverable for citizens is an understandable response and a way to ask for correction. The deliverable for staff is the traceable case record. Keep case progress, evidence completeness and legal status as separate fields. An issued response must identify the authorized approver and evidence basis, including referrals.',
     render: () => `<div class="split-layout output-layout">
       <div class="split-copy">
@@ -171,15 +151,15 @@ export const slides = [
         ${facts([
           ['user-round', 'For the citizen', 'What was checked, what is unresolved and who can help next.'],
           ['landmark', 'For the institution', 'Evidence, findings and action history in one case file.'],
-          ['shield-check', 'For every issued response', 'Name the authorized approver and cite the evidence used.'],
+          ['shield-check', 'Authorized response', 'Name the approver and cite the evidence.'],
         ])}
       </div>
       ${evidenceMap()}
     </div>`,
   },
   {
-    id: 'operating-model', chapter: 2, name: 'Who does what?',
-    notes: 'This is a proposed business-to-government service model. The institution would commission and govern implementation and support through an appropriate agreement. The provider configures permitted tools and helps staff adopt them. The competent institution controls official records, access, decisions and corrections. Validate permissions, recovery and institutional procedures before live use.',
+    id: 'operating-model', name: 'Who does what?',
+    notes: 'This is a proposed business-to-government service model. The institution would commission and govern implementation and support through an appropriate agreement. The provider configures permitted tools and helps staff adopt them. The competent institution controls official records, access, decisions and corrections. Validate role-based access, protected source histories, recovery and institutional procedures before live use.',
     render: () => `<div class="stack-layout">
       ${heading('Operating model · Business to government', 'Who does what?', 'The competent institution commissions the service and retains decision authority.')}
       <div class="role-grid" data-reveal>
@@ -187,16 +167,14 @@ export const slides = [
         <article class="role-card"><span class="node-icon">${icon('settings-2')}</span><h2>Service provider</h2><p>Configure existing tools, train staff and support operations.</p></article>
         <article class="role-card"><span class="node-icon">${icon('headset')}</span><h2>Public-service team</h2><p>Assist requesters, examine evidence and route exceptions.</p></article>
       </div>
-      <div class="control-strip" data-reveal><span>${icon('lock-keyhole')} Role-based access</span><span>${icon('history')} Protected source history</span><span>${icon('database-backup')} Tested recovery</span></div>
     </div>`,
   },
   {
-    id: 'rollout', chapter: 2, name: 'Rollout in five stages',
+    id: 'rollout', name: 'Rollout in five stages',
     notes: 'Progress depends on demonstrated readiness. Confirm scope, authority and permitted access. Organize physical files and digitize active evidence when needed. Test difficult cases and verify staff can do their roles before opening citizen access. Apply ADKAR through co-design, role practice, feedback and quality reviews. Reuse existing identifiers and preserve required originals.',
     render: () => `<div class="split-layout rollout-layout">
       <div class="split-copy">
         ${heading('Pilot plan', 'Roll out only<br>when ready.', 'Start with one verification service in Soa. Expand after staff can run it and the data support it.')}
-        <div class="rollout-note" data-reveal>${icon('users-round')} <div><strong>Help staff adopt the process</strong><p>Co-design the checklist, practise difficult cases and review errors together.</p></div></div>
         ${sourceLinks('fit', 'adkar')}
       </div>
       <ol class="roadmap" data-reveal>${milestones.map(([symbol, title, detail], index) =>
@@ -205,18 +183,15 @@ export const slides = [
     </div>`,
   },
   {
-    id: 'targets', chapter: 3, name: 'What should improve?',
-    notes: 'The before bars are assumptions, and the after bars are planning targets. The base case assumes half of repeat-document cases can be prevented, four fewer new pages per request, and that 80% uptake times 75% visit deflection lowers status visits by 60%. A complete inventory names all required items, including gaps or conflicts with provenance and responsibility. Scenarios vary assumptions, not statistical confidence.',
-    render: (state) => `<div class="stack-layout targets-layout">
-      ${heading('Pilot targets · 200 comparable requests per cohort', 'What should improve?', 'A planning model for the pilot. The starting values are assumptions.')}
-      <div class="control-row target-control" data-reveal>${segmentButtons('scenario', ['Conservative', 'Base', 'Stretch'], state.scenario)}
-        <div class="mini-legend"><span><b></b>Assumed before</span><span><b></b>Target after</span></div>
-      </div>
-      <div class="target-grid" id="target-panel" aria-live="polite" data-reveal>${targetPanel(state.scenario)}</div>
+    id: 'targets', name: 'What should improve?',
+    notes: 'The before bars are assumptions, and the after bars are planning targets. The base case assumes half of repeat-document cases can be prevented, four fewer new pages per request, and that 80% uptake times 75% visit deflection lowers status visits by 60%. A complete inventory names all required items, including gaps or conflicts with provenance and responsibility. The conservative, base and stretch estimates are respectively 60 / 40 / 20 repeat cases, 2,000 / 1,600 / 1,400 pages, 225 / 120 / 84 status visits and 160 / 190 / 196 complete inventories. These are planning assumptions.',
+    render: () => `<div class="stack-layout targets-layout">
+      ${heading('Soa pilot · Per 200 comparable requests', 'What should improve?')}
+      ${targetChart()}
     </div>`,
   },
   {
-    id: 'evaluation', chapter: 3, name: 'How we test it',
+    id: 'evaluation', name: 'How we test it',
     notes: 'Compare separate cohorts with the same eligibility and observation rules. Log eligible arrivals, cases observed, cases still open and outcomes unknown. Review case mix and avoidability independently. If 80 of 200 before and 40 of 200 after are observed, the improvement is 20 percentage points, with an approximate Newcombe interval of 11.1–28.5 points under independence. A before-and-after comparison by itself cannot establish causation.',
     render: () => `<div class="split-layout evaluation-layout">
       <div class="split-copy">
@@ -235,15 +210,21 @@ export const slides = [
     </div>`,
   },
   {
-    id: 'recommendation', chapter: 3, name: 'Start with one office',
+    id: 'recommendation', name: 'Start with one office',
     notes: 'Close by returning to Nadia. In this proposal, she receives a traceable answer about the missing file, who can look for it and how to follow up. The close is a request to validate scope with a competent institution and measure the baseline. This is a classroom proposal with fictional demonstration records. The project claims no confirmed institutional partner or measured field outcome.',
     render: () => `<div class="closing-layout">
       <div class="closing-map" aria-hidden="true">${parcelDrawing()}</div>
       <div class="closing-copy">
         ${heading('Recommendation', 'Start with<br>one office.', 'Agree who can act. Test how staff handle uncertain evidence. Measure what changes for citizens.')}
-        <button class="closing-button" type="button" data-dialog="notes" data-reveal>${icon('book-open')} Read the research notes</button>
       </div>
-      <div class="closing-foot" data-reveal>ECE · Digital Transformation and Business Models</div>
+    </div>`,
+  },
+  {
+    id: 'thank-you', name: 'Thank you',
+    notes: 'End of presentation. Invite questions about the proposed Soa pilot.',
+    render: () => `<div class="closing-layout thank-you">
+      <div class="closing-map" aria-hidden="true">${parcelDrawing()}</div>
+      ${heading('', 'Thank you for<br>your attention.', 'Digital Cadastre Transformation in Cameroon')}
     </div>`,
   },
 ]

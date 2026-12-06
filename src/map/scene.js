@@ -3,7 +3,7 @@ import {
   GridHelper, Group, Line, LineBasicMaterial, Mesh, MeshBasicMaterial, MeshStandardMaterial,
   OrthographicCamera, Scene, Shape, ShapeGeometry, Vector3, WebGLRenderer,
 } from 'three'
-import { cityRoads, countries, district, districtOutline, parcels } from './geography.js'
+import { countries, frame, parcelReveal, parcels, plotHeight, regions, roadLayers, roadVisibility } from './geography.js'
 
 function flatShape(ring) {
   const shape = new Shape()
@@ -15,43 +15,52 @@ function flatShape(ring) {
   return shape
 }
 
-function extruded(ring, height, top, side) {
-  const geometry = new ExtrudeGeometry(flatShape(ring), { depth: height, bevelEnabled: false, steps: 1 })
-  geometry.rotateX(-Math.PI / 2)
-  return new Mesh(geometry, [
-    new MeshStandardMaterial({ color: top, roughness: 1 }),
-    new MeshStandardMaterial({ color: side, roughness: 1 }),
-  ])
+function shapeMesh(ring, fill, height, opacity = 1) {
+  const geometry = new ShapeGeometry(flatShape(ring)).rotateX(-Math.PI / 2)
+  const mesh = new Mesh(geometry, new MeshBasicMaterial({
+    color: fill, opacity, transparent: opacity !== 1, depthWrite: opacity === 1,
+  }))
+  mesh.position.y = height
+  return mesh
 }
 
-function outline(ring, height, color) {
+function outline(ring, height, color, opacity = 1) {
   return new Line(
     new BufferGeometry().setFromPoints(ring.map(([x, z]) => new Vector3(x, height, z))),
-    new LineBasicMaterial({ color }),
+    new LineBasicMaterial({ color, opacity, transparent: opacity !== 1, depthWrite: opacity === 1 }),
   )
 }
 
-const countryDepth = 35
-
 function mapCountries(scene) {
-  for (const country of countries) {
-    const active = country.name === 'Cameroon'
-    for (const ring of country.shapes) {
-      const mesh = active
-        ? extruded(ring, countryDepth, '#6d915d', '#3b5b42')
-        : new Mesh(new ShapeGeometry(flatShape(ring)).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: '#314b40' }))
+  const countryDepth = 35
+  for (const { name, shapes } of countries) {
+    for (const ring of shapes) {
+      if (name !== 'Cameroon') {
+        scene.add(shapeMesh(ring, '#2e493e', -countryDepth), outline(ring, -countryDepth + .1, '#4c6a5a'))
+        continue
+      }
+      const geometry = new ExtrudeGeometry(flatShape(ring), { depth: countryDepth, bevelEnabled: false })
+      geometry.rotateX(-Math.PI / 2)
+      const mesh = new Mesh(geometry, [
+        new MeshBasicMaterial({ color: '#719361' }),
+        new MeshStandardMaterial({ color: '#375b48', roughness: 1 }),
+      ])
       mesh.position.y = -countryDepth
-      scene.add(mesh, outline(ring, active ? .1 : -.1 - countryDepth, active ? '#d5e6a3' : '#567263'))
+      scene.add(mesh, outline(ring, .12, '#aebe83'))
+    }
+  }
+  for (const { shapes, color } of regions) {
+    for (const ring of shapes) {
+      scene.add(shapeMesh(ring, color, .09), outline(ring, .13, '#d6dfa1'))
     }
   }
 }
 
-function roadMesh(major) {
+function roadMesh({ roads, widths, height }, rank) {
   const positions = []
-  const halfWidth = major ? .014 : .005
-  const height = major ? .012 : .009
-  for (const [style, line] of cityRoads) {
-    if (Boolean(style) !== major) continue
+  const halfWidth = widths[rank]
+  for (const [style, line] of roads) {
+    if (style !== rank) continue
     for (let index = 1; index < line.length; index += 1) {
       const [x0, z0] = line[index - 1]
       const [x1, z1] = line[index]
@@ -67,25 +76,9 @@ function roadMesh(major) {
   }
   const geometry = new BufferGeometry()
   geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
-  return new Mesh(geometry, new MeshBasicMaterial({ color: major ? '#d9d4a0' : '#94aa80' }))
-}
-
-function makeDistrict() {
-  const group = new Group()
-  group.position.set(district[0], .015, district[1])
-  const base = extruded(districtOutline, .012, '#6c7951', '#435443')
-  group.add(base)
-  const plots = parcels.map(({ ring, center: [x, z], color }) => {
-    const localRing = ring.map(([px, pz]) => [px - x, pz - z])
-    const mesh = extruded(localRing, .027, color, '#55663d')
-    const edge = outline([...localRing, localRing[0]], .028, '#e8e4ba')
-    const plot = new Group()
-    plot.position.set(x, .012, z)
-    plot.add(mesh, edge)
-    group.add(plot)
-    return plot
-  })
-  return { group, plots }
+  return new Mesh(geometry, new MeshBasicMaterial({
+    color: rank ? '#e5ddb2' : '#b4c39f', transparent: true, depthWrite: false,
+  }))
 }
 
 export function createScene(container) {
@@ -98,7 +91,7 @@ export function createScene(container) {
   } catch {
     return null
   }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75))
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65))
   container.append(canvas)
   const scene = new Scene()
   scene.background = new Color('#203a31')
@@ -107,15 +100,30 @@ export function createScene(container) {
   sun.position.set(-80, 120, -40)
   scene.add(sun)
   const grid = new GridHelper(4800, 76, '#4b6a61', '#355449')
-  grid.position.y = -countryDepth - .5
+  grid.position.y = -35.5
   scene.add(grid)
   mapCountries(scene)
 
-  const roads = new Group()
-  roads.add(roadMesh(false), roadMesh(true))
-  scene.add(roads)
-  const { group: block, plots } = makeDistrict()
-  scene.add(block)
+  const layers = roadLayers.map((layer, index) => {
+    const group = new Group()
+    const minor = roadMesh(layer, 0)
+    const major = roadMesh(layer, 1)
+    minor.renderOrder = index * 2 + 1
+    major.renderOrder = index * 2 + 2
+    group.add(minor, major)
+    scene.add(group)
+    return group
+  })
+
+  const plots = parcels.map(({ ring, color }) => {
+    const fill = shapeMesh(ring, color, plotHeight, .9)
+    const edge = outline(ring, plotHeight + .001, '#f4efc6', .8)
+    fill.renderOrder = 8
+    edge.renderOrder = 9
+    scene.add(fill, edge)
+    return { fill, edge }
+  })
+
   const camera = new OrthographicCamera(-1, 1, 1, -1, .01, 6000)
   const projected = new Vector3()
   let width = 1
@@ -128,28 +136,31 @@ export function createScene(container) {
       renderer.setSize(width, height)
     },
     draw(view, step) {
-      const span = view.span * Math.max(1, .95 * height / width)
-      const distance = Math.max(.85, span * 1.2)
+      const { span, shiftX, shiftY } = frame(view, width, height)
+      const distance = Math.max(.85, span * 1.15)
       const horizontal = Math.cos(view.tilt) * distance
-      camera.position.set(
-        view.x + Math.sin(view.orbit) * horizontal,
-        Math.sin(view.tilt) * distance,
-        view.z + Math.cos(view.orbit) * horizontal,
-      )
+      camera.position.set(view.x + Math.sin(view.orbit) * horizontal, Math.sin(view.tilt) * distance,
+        view.z + Math.cos(view.orbit) * horizontal)
       camera.lookAt(view.x, 0, view.z)
-      camera.left = -span * width / height / 2
-      camera.right = -camera.left
-      camera.top = span / 2
-      camera.bottom = -camera.top
+      const breadth = span * width / height
+      camera.left = -breadth * (.5 + shiftX)
+      camera.right = breadth * (.5 - shiftX)
+      camera.top = span * (.5 + shiftY)
+      camera.bottom = -span * (.5 - shiftY)
       camera.far = distance + span * 4 + 30
       camera.updateProjectionMatrix()
       grid.visible = view.span > 40
-      roads.visible = view.span < 84
-      block.visible = step > 1.66
-      plots.forEach((plot, index) => {
-        const rise = Math.max(0, Math.min(1, (step - 1.69 - index * .022) * 9))
-        plot.visible = rise > 0
-        plot.scale.set(.84 + rise * .16, Math.max(.01, rise), .84 + rise * .16)
+      const levels = roadVisibility(view.span)
+      layers.forEach((group, index) => {
+        group.visible = levels[index] > .01
+        group.children[0].material.opacity = levels[index] * .7
+        group.children[1].material.opacity = levels[index]
+      })
+      plots.forEach(({ fill, edge }, index) => {
+        const opacity = parcelReveal(step, index)
+        fill.visible = edge.visible = opacity > 0
+        fill.material.opacity = opacity * .92
+        edge.material.opacity = opacity
       })
       renderer.render(scene, camera)
     },

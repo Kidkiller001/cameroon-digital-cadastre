@@ -1,6 +1,6 @@
 # Digital cadastre in Cameroon
 
-A classroom presentation on a proposed public land-title verification service for Soa. It uses Vite and GSAP.
+A classroom presentation on a proposed public land-title verification service for Soa. It uses Vite, GSAP and Three.js.
 
 ## Run locally
 
@@ -9,14 +9,14 @@ npm ci
 npm run dev
 ```
 
-Use the arrow keys or the slide controls. The top bar opens the slide index, speaker notes and research sources. Each slide has a linkable URL. The case walkthrough and scenario charts have their own controls.
+Use the arrow keys or the slide controls to present. The map advances with the same controls. Speaker notes contain references and additional detail for each slide.
 
-`npm run build` writes the deployable site to `dist/`. GitHub Actions builds pull requests and publishes the `main` branch to GitHub Pages.
+`npm run build` writes the deployable site to `dist/`. GitHub Actions verifies the build. The production presentation is deployed with Vercel.
 
-The opening story and the demonstration records are fictional. Published surveys supply context. Service targets are planning estimates from the ECE final assessment, not measured outcomes.
+The opening story, case examples and parcel divisions are fictional. Published surveys supply context. Service targets are planning estimates from the ECE final assessment.
 
-## 3D map
+## Map data
 
-Slide 2 uses Three.js and GSAP for a guided camera move from Cameroon to Yaoundé. The parcel model is fictional. Use the three stops to jump to a view or pause and replay the tour. The map uses a 2D renderer if WebGL2 is unavailable. Reduced-motion mode advances on demand.
+Country outlines and city positions come from [Natural Earth](https://www.naturalearthdata.com/). The ten region polygons come from [geoBoundaries v6, Cameroon ADM1](https://www.geoboundaries.org/api/current/gbOpen/CMR/ADM1/), credited to geoBoundaries and Wikimedia under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Region boundaries are simplified for presentation.
 
-National outlines and the city point come from [Natural Earth](https://www.naturalearthdata.com/). The bundled Yaoundé street extract is from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/), via the [OpenMapTiles](https://openmaptiles.org/) schema and the OpenFreeMap planet tileset dated 22 November 2026. Street geometry is simplified for the deck. The build makes no map service requests at runtime.
+Bundled roads come from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/), via the [OpenMapTiles](https://openmaptiles.org/) schema and the OpenFreeMap planet tileset dated 22 November 2026. Street geometry is simplified. The sample parcel polygons are drawn within a block defined by streets. The map uses no runtime map-service requests and has a Canvas 2D fallback.

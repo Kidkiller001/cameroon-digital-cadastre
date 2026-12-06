@@ -1,6 +1,6 @@
 import { gsap } from 'gsap'
 import { createFallback } from './fallback.js'
-import { district, parcels, stops } from './geography.js'
+import { cities, parcelReveal, parcels, plotHeight, regions, stops } from './geography.js'
 import { createScene } from './scene.js'
 
 const mix = (start, end, amount) => start + (end - start) * amount
@@ -21,147 +21,89 @@ function cameraAt(position) {
   }
 }
 
-export function mountMap(root, reducedMotion) {
+export function mountMap(root, reducedMotion, initialStep) {
   const viewport = root.querySelector('.geo-viewport')
   const surface = viewport.querySelector('.geo-surface')
-  const fallbackMessage = root.querySelector('.geo-loading')
-  const controls = [...root.querySelectorAll('[data-map-step]')]
-  const markers = [...root.querySelectorAll('.parcel-question')]
-  const anchor = root.querySelector('.city-marker')
-  const title = root.querySelector('.ownership-heading')
-  const caption = root.querySelector('.geo-caption')
-  const announcement = root.querySelector('.geo-announcement')
-  const play = root.querySelector('.geo-play')
-  const state = { position: 0 }
-  let renderer = createScene(surface)
-  let motion
-  let activeStage = -1
-  let automatic = false
-  let paused = false
-  if (!renderer) renderer = createFallback(surface)
+  const labels = viewport.querySelector('.geo-labels')
+  const message = viewport.querySelector('.geo-loading')
+  const renderer = createScene(surface) || createFallback(surface)
   if (!renderer) {
-    fallbackMessage.textContent = 'Map rendering is unavailable in this browser.'
-    return () => {}
+    message.textContent = 'Map rendering is unavailable in this browser.'
+    return
   }
 
-  fallbackMessage.hidden = true
-  root.dataset.ready = 'true'
-  controls.forEach((button) => { button.disabled = false })
-  play.disabled = false
-  play.hidden = reducedMotion.matches
+  labels.innerHTML = cities.map(({ name, label }) => `<span class="city-marker ${label}"><i></i><b>${name}</b></span>`).join('')
+    + regions.map(({ name }) => `<span class="region-marker">${name}</span>`).join('')
+    + parcels.map(() => `<div class="parcel-question" hidden><span>?</span></div>`).join('')
+  const cityMarkers = [...labels.querySelectorAll('.city-marker')]
+  const regionMarkers = [...labels.querySelectorAll('.region-marker')]
+  const plotMarkers = [...labels.querySelectorAll('.parcel-question')]
+  const state = { position: initialStep }
+  let target = initialStep
+  let motion
+  let sizeReady = false
 
-  function place(element, x, y, z) {
-    const [left, top] = renderer.point(x, y, z)
+  function place(element, [x, z], height) {
+    const [left, top] = renderer.point(x, height, z)
     element.style.left = `${left}px`
     element.style.top = `${top}px`
   }
 
   function render() {
+    if (!sizeReady) return
     const { position } = state
-    const view = cameraAt(position)
-    renderer.draw(view, position)
-    place(anchor, 0, position < .9 ? 0 : .018, 0)
-    anchor.hidden = position > 1.56
-    anchor.classList.toggle('city-marker-close', position > .9)
-    const stage = position >= 1.83 ? 2 : position >= .86 ? 1 : 0
-    markers.forEach((marker, index) => {
-      const [x, z] = parcels[index].center
-      marker.hidden = position < 1.83 + index * .022
-      if (!marker.hidden) place(marker, x + district[0], .067, z + district[1])
+    renderer.draw(cameraAt(position), position)
+    cityMarkers.forEach((element, index) => {
+      element.hidden = index === 0 ? position > 1.46 : position > .28
+      if (!element.hidden) place(element, cities[index].center, .19)
     })
-    if (activeStage !== stage) {
-      activeStage = stage
-      root.dataset.mapStage = String(stage)
-      caption.textContent = stops[stage].caption
-      controls.forEach((button, index) => button.setAttribute('aria-pressed', String(index === stage)))
-      title.setAttribute('aria-hidden', String(stage !== 2))
-      announcement.textContent = stage === 2 ? 'Who owns what? Six fictional parcels have unverified claims.' : stops[stage].caption
-    }
+    regionMarkers.forEach((element, index) => {
+      element.hidden = position > .17
+      if (!element.hidden) place(element, regions[index].center, .13)
+    })
+    plotMarkers.forEach((element, index) => {
+      element.hidden = parcelReveal(position, index) < .68
+      if (!element.hidden) place(element, parcels[index].center, plotHeight + .002)
+    })
   }
 
-  function resize() {
-    const { width, height } = viewport.getBoundingClientRect()
+  const sizeObserver = new ResizeObserver(([entry]) => {
+    const { width, height } = entry.contentRect
     if (!width || !height) return
     renderer.resize(Math.round(width), Math.round(height))
+    sizeReady = true
     render()
-  }
+  })
+  sizeObserver.observe(viewport)
 
-  function playLabel(label) {
-    play.setAttribute('aria-label', label)
-    play.title = label
-    root.dataset.playState = label === 'Pause map tour' ? 'playing' : label === 'Resume map tour' ? 'paused' : 'idle'
-  }
-
-  function stopMotion() {
+  function goTo(index) {
     motion?.kill()
-    motion = undefined
-    automatic = false
-    paused = false
-    playLabel('Replay map tour')
-  }
-
-  function jump(index) {
-    stopMotion()
+    target = index
     if (reducedMotion.matches) {
       state.position = index
       render()
     } else {
       motion = gsap.to(state, {
-        position: index, duration: Math.max(.45, Math.abs(index - state.position) * 1.45),
+        position: index, duration: Math.max(.45, Math.abs(index - state.position) * 2.15),
         ease: 'power2.inOut', onUpdate: render,
       })
     }
   }
 
-  function runTour() {
-    stopMotion()
-    state.position = 0
-    render()
-    automatic = true
-    playLabel('Pause map tour')
-    motion = gsap.timeline({ onUpdate: render, onComplete: stopMotion })
-      .to(state, { position: 1, duration: 2.8, ease: 'power2.inOut' }, .8)
-      .to(state, { position: 2, duration: 2.5, ease: 'power2.inOut' }, 4.5)
-  }
-
-  function onClick(event) {
-    const button = event.target.closest('button')
-    if (!button) return
-    if (button.dataset.mapStep !== undefined) {
-      jump(Number(button.dataset.mapStep))
-      return
-    }
-    if (button !== play) return
-    if (!automatic) runTour()
-    else if (paused) {
-      paused = false
-      motion.resume()
-      playLabel('Pause map tour')
-    } else {
-      paused = true
-      motion.pause()
-      playLabel('Resume map tour')
-    }
-  }
-
   function onPreferenceChange() {
-    stopMotion()
-    play.hidden = reducedMotion.matches
-    if (reducedMotion.matches) jump(Math.round(state.position))
+    if (reducedMotion.matches) goTo(target)
   }
 
-  const sizeObserver = new ResizeObserver(resize)
-  sizeObserver.observe(viewport)
-  root.addEventListener('click', onClick)
   reducedMotion.addEventListener('change', onPreferenceChange)
-  resize()
-  if (!reducedMotion.matches) runTour()
-
-  return () => {
-    stopMotion()
-    sizeObserver.disconnect()
-    root.removeEventListener('click', onClick)
-    reducedMotion.removeEventListener('change', onPreferenceChange)
-    renderer.destroy()
+  message.hidden = true
+  root.dataset.ready = 'true'
+  return {
+    goTo,
+    destroy() {
+      motion?.kill()
+      sizeObserver.disconnect()
+      reducedMotion.removeEventListener('change', onPreferenceChange)
+      renderer.destroy()
+    },
   }
 }

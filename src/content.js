@@ -43,22 +43,16 @@ export const sources = {
 
 export const cases = [
   {
-    label: 'Consistent', icon: 'circle-check', ref: 'SOA-DEMO-014', tone: 'good',
-    evidence: [['Register extract', 'Linked'], ['Survey plan', 'Linked'], ['Title reference', 'Agrees']],
+    label: 'Consistent records', icon: 'circle-check', tone: 'good',
     result: 'Authorized response', detail: 'The reviewer signs off and cites the register extract and survey plan.',
-    next: 'Receive the response and its evidence basis.',
   },
   {
-    label: 'Missing archive', icon: 'archive', ref: 'SOA-DEMO-015', tone: 'warn',
-    evidence: [['Register extract', 'Linked'], ['Original file', 'Missing'], ['Archive lookup', 'Assigned']],
+    label: 'Missing archive', icon: 'archive', tone: 'warn',
     result: 'Verification limited', detail: 'The response explains which file could not be found and assigns a search.',
-    next: 'Archive team checks the original-file inventory.',
   },
   {
-    label: 'Conflicting records', icon: 'git-compare', ref: 'SOA-DEMO-016', tone: 'conflict',
-    evidence: [['Parent title', 'Linked'], ['Derivative plan', 'Linked'], ['Boundary match', 'Conflicts']],
+    label: 'Conflicting records', icon: 'git-compare', tone: 'conflict',
     result: 'Referred for review', detail: 'Both records stay linked while the competent office checks the relationship.',
-    next: 'Competent reviewer checks the scope of the earlier decision.',
   },
 ]
 
