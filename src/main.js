@@ -7,7 +7,7 @@ import { gsap } from 'gsap'
 import {
   createIcons, Archive, ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, BookOpenCheck,
   ChartNoAxesCombined, CircleAlert, CircleCheck, ClipboardCheck, ClipboardList, CornerDownLeft,
-  CornerDownRight, FileCheck2, Files, GitCompare, Handshake, Headset, Inbox, Landmark, Layers,
+  CornerDownRight, Download, FileCheck2, Files, GitCompare, Handshake, Headset, Inbox, Landmark, Layers,
   ListChecks, Maximize, MessageSquareCheck, MessagesSquare, Minimize, RotateCcw, ScanLine, ScanSearch,
   Settings2, ShieldCheck, Stamp, UserRound, X,
 } from 'lucide'
@@ -18,7 +18,7 @@ import { slides } from './slides.js'
 const icons = {
   Archive, ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, BookOpenCheck,
   ChartNoAxesCombined, CircleAlert, CircleCheck, ClipboardCheck, ClipboardList, CornerDownLeft,
-  CornerDownRight, FileCheck2, Files, GitCompare, Handshake, Headset, Inbox, Landmark, Layers,
+  CornerDownRight, Download, FileCheck2, Files, GitCompare, Handshake, Headset, Inbox, Landmark, Layers,
   ListChecks, Maximize, MessageSquareCheck, MessagesSquare, Minimize, RotateCcw, ScanLine, ScanSearch,
   Settings2, ShieldCheck, Stamp, UserRound, X,
 }
@@ -34,6 +34,7 @@ document.querySelector('#app').innerHTML = `<div class="deck">
     <div class="deck-tools">
       <span id="slide-count"></span>
       <button class="icon-button" type="button" id="notes" aria-label="Speaker notes and sources" title="Speaker notes and sources">${icon('book-open')}</button>
+      <button class="icon-button" type="button" id="export" aria-label="Export presentation" title="Export presentation">${icon('download')}</button>
       <button class="icon-button" type="button" id="fullscreen" aria-label="Enter fullscreen" title="Enter fullscreen">${icon('maximize')}</button>
     </div>
     <div class="slide-controls">
@@ -57,6 +58,7 @@ const next = document.querySelector('#next')
 const fullscreen = document.querySelector('#fullscreen')
 const dialog = document.querySelector('dialog')
 const dialogBody = dialog.querySelector('.dialog-body')
+const dialogTitle = dialog.querySelector('#dialog-title')
 
 function animateSlide(root, direction) {
   slideAnimation?.kill()
@@ -126,10 +128,22 @@ function showSlide(index, { updateHash = true, focus = false } = {}) {
 }
 
 document.querySelector('#notes').addEventListener('click', () => {
+  dialogTitle.textContent = 'Speaker notes and sources'
   dialogBody.innerHTML = `<p class="notes-copy">${slides[active].notes}</p>
     <h3 class="source-heading">Research sources</h3>
     <ul class="source-list">${Object.values(sources).map(({ title, url, detail }) => `<li><a href="${url}" target="_blank" rel="noopener">${title}${icon('arrow-up-right')}</a><p>${detail}</p></li>`).join('')}</ul>`
   paintIcons(dialogBody)
+  dialog.showModal()
+  dialog.scrollTop = 0
+})
+
+document.querySelector('#export').addEventListener('click', () => {
+  dialogTitle.textContent = 'Export presentation'
+  const filename = 'cameroon-digital-cadastre'
+  dialogBody.innerHTML = `<div class="export-links">
+    <a href="./exports/${filename}.pdf" download><strong>PDF</strong><small>All ${slides.length} slides</small></a>
+    <a href="./exports/${filename}.pptx" download><strong>PowerPoint (.pptx)</strong><small>Slide images with speaker notes</small></a>
+  </div>`
   dialog.showModal()
   dialog.scrollTop = 0
 })

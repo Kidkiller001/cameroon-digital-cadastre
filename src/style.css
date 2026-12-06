@@ -284,3 +284,16 @@ h1:focus { outline: none; }
   .deck-footer { display: none; }
   .stage { padding: 16px; min-height: 0; }
 }
+
+.export-links { display: grid; gap: 8px; }
+.export-links a {
+  display: grid;
+  gap: 3px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--white);
+  text-decoration: none;
+}
+.export-links a:hover { background: #e6eddb; }
+.export-links small { color: var(--muted); }

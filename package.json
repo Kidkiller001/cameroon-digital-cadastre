@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "export": "node scripts/export-deck.mjs"
   },
   "type": "module",
   "dependencies": {
@@ -17,6 +18,14 @@
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "pdf-lib": "^1.17.1",
+    "playwright": "^1.65.2",
+    "pptxgenjs": "^4.0.1",
     "vite": "^8.4.1"
+  },
+  "overrides": {
+    "pptxgenjs": {
+      "image-size": "2.3.0"
+    }
   }
 }
