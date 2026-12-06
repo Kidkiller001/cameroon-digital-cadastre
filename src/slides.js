@@ -1,6 +1,7 @@
 import storyImage from './assets/opening-story.webp'
 import { cases, milestones, sources, steps, targets } from './content.js'
 import { evidenceMap, icon, parcelDrawing } from './graphics.js'
+import { mapPanel } from './map/panel.js'
 
 const number = new Intl.NumberFormat('en')
 const sourceLinks = (...keys) => `<div class="slide-sources">${keys.map((key) => {
@@ -71,7 +72,7 @@ export const slides = [
   },
   {
     id: 'the-conflict', chapter: 0, name: 'Two claims. One plot.',
-    notes: 'The diagram is schematic. An overlap is a reason for competent staff to examine the records. The ministry acknowledges overlaps and double allocations. The Supreme Court describes falsified records, ignored objections and contradictory decisions. These sources identify types of failure. They do not quantify how often each occurs in Soa.',
+    notes: 'Let the map move from Cameroon to Yaoundé and then to the six fictional parcels. Ask the audience who can verify a claim. Actual national boundaries and city streets provide geographic context. An overlap is a reason for competent staff to examine the records. The ministry acknowledges overlaps and double allocations. The Supreme Court describes falsified records, ignored objections and contradictory decisions. These sources identify types of failure. They do not quantify how often each occurs in Soa.',
     render: () => `<div class="split-layout">
       <div class="split-copy">
         ${heading('Where verification breaks', 'Two claims.<br>One plot.')}
@@ -82,11 +83,7 @@ export const slides = [
         ])}
         ${sourceLinks('ministry', 'court', 'soa')}
       </div>
-      <figure class="dark-figure" data-reveal>
-        <div class="figure-bar">${icon('scan-line')} <span>Parcel comparison</span><span>Illustrative</span></div>
-        ${parcelDrawing()}
-        <figcaption><span><b class="swatch plan-a"></b>Plan A</span><span><b class="swatch plan-b"></b>Plan B</span><span><b class="swatch overlap"></b>Needs review</span></figcaption>
-      </figure>
+      ${mapPanel()}
     </div>`,
   },
   {

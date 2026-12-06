@@ -2,13 +2,14 @@ import '@fontsource-variable/bricolage-grotesque/wght.css'
 import '@fontsource-variable/dm-sans/wght.css'
 import '@fontsource/ibm-plex-mono/latin-500.css'
 import './style.css'
+import './map/style.css'
 import { gsap } from 'gsap'
 import {
   createIcons, Archive, ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, BookOpenCheck,
   ChartNoAxesCombined, CircleAlert, CircleCheck, ClipboardCheck, ClipboardList, CornerDownLeft,
   CornerDownRight, DatabaseBackup, FileCheck2, Files, FileText, Focus, FolderOpen, FolderX, GitCompare,
   Handshake, Headset, History, Inbox, Landmark, Layers, ListChecks, LockKeyhole, Map, MapPin, Maximize,
-  MessageSquareCheck, MessagesSquare, Minimize, PanelsTopLeft, RotateCcw, ScanLine, ScanSearch, Settings2,
+  MessageSquareCheck, MessagesSquare, Minimize, PanelsTopLeft, Pause, Play, RotateCcw, ScanLine, ScanSearch, Settings2,
   ShieldCheck, Stamp, UserRound, UsersRound, X,
 } from 'lucide'
 import { sources } from './content.js'
@@ -20,7 +21,7 @@ const icons = {
   ChartNoAxesCombined, CircleAlert, CircleCheck, ClipboardCheck, ClipboardList, CornerDownLeft,
   CornerDownRight, DatabaseBackup, FileCheck2, Files, FileText, Focus, FolderOpen, FolderX, GitCompare,
   Handshake, Headset, History, Inbox, Landmark, Layers, ListChecks, LockKeyhole, Map, MapPin, Maximize,
-  MessageSquareCheck, MessagesSquare, Minimize, PanelsTopLeft, RotateCcw, ScanLine, ScanSearch, Settings2,
+  MessageSquareCheck, MessagesSquare, Minimize, PanelsTopLeft, Pause, Play, RotateCcw, ScanLine, ScanSearch, Settings2,
   ShieldCheck, Stamp, UserRound, UsersRound, X,
 }
 const paintIcons = (root) => createIcons({ icons, root })
@@ -30,6 +31,7 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 let active = -1
 let slideAnimation
 let panelAnimation
+let disposeMap
 
 document.querySelector('#app').innerHTML = `<div class="deck">
   <header class="topbar">
@@ -87,6 +89,8 @@ function showSlide(index, { updateHash = true, focus = false } = {}) {
   active = index
   slideAnimation?.kill()
   panelAnimation?.kill()
+  disposeMap?.()
+  disposeMap = undefined
   stage.innerHTML = slide.render(state)
   count.textContent = `${pad(index + 1)} / ${pad(slides.length)}`
   slideName.textContent = slide.name
@@ -106,6 +110,14 @@ function showSlide(index, { updateHash = true, focus = false } = {}) {
   if (updateHash) history.pushState(null, '', `#${slide.id}`)
   paintIcons(stage)
   paintIcons(next)
+  const map = stage.querySelector('[data-map]')
+  if (map) {
+    import('./map/tour.js').then(({ mountMap }) => {
+      if (map.isConnected) disposeMap = mountMap(map, reducedMotion)
+    }).catch(() => {
+      if (map.isConnected) map.querySelector('.geo-loading').textContent = 'The map could not be loaded.'
+    })
+  }
   if (focus) {
     stage.querySelector('h1')?.focus({ preventScroll: true })
     window.scrollTo(0, 0)
