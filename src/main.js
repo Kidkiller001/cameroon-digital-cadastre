@@ -103,7 +103,7 @@ function showSlide(index, { updateHash = true, focus = false } = {}) {
   }
   active = index
   stage.dataset.slide = slide.id
-  deck.classList.toggle('on-dark', isMap || ['the-story', 'africa', 'recommendation', 'thank-you'].includes(slide.id))
+  deck.classList.toggle('on-dark', isMap || isClosing)
 
   if (!sharedMap && !sharedClosing) {
     mapTour?.destroy()
@@ -150,6 +150,7 @@ function showSlide(index, { updateHash = true, focus = false } = {}) {
       copy.innerHTML = slide.closingCopy()
     }
     animated = copy
+    scene.querySelector('.closing-caption').innerHTML = slide.closingCaption || 'Illustrative parcels and fictional owners'
     if (sharedClosing) parcelResolution.goTo(slide.closingStep)
     else parcelResolution = mountParcelResolution(scene, reducedMotion, slide.closingStep)
   }

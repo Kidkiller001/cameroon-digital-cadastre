@@ -43,6 +43,9 @@ try {
       await document.fonts.ready
       await Promise.all([...document.images].map((image) => image.decode()))
     })
+    if (await page.locator('[data-closing][data-step="2"]').count()) {
+      await page.waitForFunction(() => document.querySelector('[data-closing]')?.dataset.coverageReady === 'true')
+    }
 
     const map = page.locator('[data-map]')
     const onMap = await map.count()

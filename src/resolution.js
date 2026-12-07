@@ -44,7 +44,9 @@ export function mountParcelResolution(root, reducedMotion, initialStep = 0) {
     node, path: new Path2D(node.getAttribute('d')), length: node.getTotalLength(),
   }))
   const state = { progress: 0 }
+  const expansion = { progress: 0 }
   let target = initialStep, moving = false, destroyed = false
+  let coverage, coverageLoading, coverageMotion, coverageActive = false, lastCoveragePaint = 0
   let view = { x: 0, y: 0, scale: 1, ratio: 1, width: 0, height: 0 }
 
   function diagnostics() {
@@ -84,13 +86,10 @@ export function mountParcelResolution(root, reducedMotion, initialStep = 0) {
     diagnostics()
   }
 
-  function draw() {
-    if (!context || !moving || destroyed) return
+  function paintParcels(opacity = 1) {
     const p = state.progress, pose = camera(p)
+    pose.opacity *= opacity
     const morph = ease(phase(p, .05, .6)), color = phase(p, .08, .4)
-    context.setTransform(view.ratio, 0, 0, view.ratio, 0, 0)
-    // Read size only in ResizeObserver, never after animation writes in this frame.
-    context.clearRect(0, 0, view.width, view.height)
     context.translate(view.x, view.y)
     context.scale(view.scale, view.scale)
     context.transform(...pose.matrix)
@@ -141,7 +140,20 @@ export function mountParcelResolution(root, reducedMotion, initialStep = 0) {
       if ('letterSpacing' in context) context.letterSpacing = '0px'
       context.fillText(label.textContent, x, y + 31)
     })
-    diagnostics()
+  }
+
+  function draw() {
+    if (!context || !moving || destroyed) return
+    if (coverageActive && expansion.progress > 0 && expansion.progress < 1) {
+      const now = performance.now()
+      if (now - lastCoveragePaint < 1000 / 30) return
+      lastCoveragePaint = now
+    }
+    context.setTransform(view.ratio, 0, 0, view.ratio, 0, 0)
+    // Read size only in ResizeObserver, never after animation writes in this frame.
+    context.clearRect(0, 0, view.width, view.height)
+    if (coverageActive && coverage) coverage.draw(context, view, expansion.progress, paintParcels)
+    else { paintParcels(); diagnostics() }
   }
 
   const timeline = gsap.timeline({ paused: true, onUpdate: draw,
@@ -151,6 +163,22 @@ export function mountParcelResolution(root, reducedMotion, initialStep = 0) {
   function goTo(step) {
     target = step
     root.dataset.step = step
+    if (step === 2) {
+      timeline.pause().progress(1, true)
+      snapshot(1)
+      if (!coverageLoading) coverageLoading = import('./coverage.js').then(({ createCoverage }) => {
+        if (destroyed) return
+        coverage = createCoverage(root)
+        root.dataset.coverageReady = 'true'
+      })
+      coverageLoading.then(() => { if (!destroyed && target === 2 && coverage) startCoverage() })
+      return
+    }
+    if (coverageActive) {
+      if (reducedMotion.matches || !context || expansion.progress === 0) finishCoverageBack()
+      else { moving = true; root.dataset.moving = 'true'; canvas.hidden = false; coverage.hide(); coverageMotion.timeScale(9).reverse() }
+      return
+    }
     if (reducedMotion.matches || !context || state.progress === step) {
       timeline.pause().progress(step, true)
       snapshot(step)
@@ -165,6 +193,43 @@ export function mountParcelResolution(root, reducedMotion, initialStep = 0) {
     else timeline.reverse()
   }
 
+  function finishCoverageBack() {
+    coverageMotion?.pause().progress(0, true)
+    expansion.progress = 0
+    coverageActive = false
+    coverage?.hide()
+    timeline.pause().progress(target ? 1 : 0, true)
+    snapshot(target ? 1 : 0)
+  }
+
+  function finishCoverage() {
+    coverage.snapshot(view)
+    canvas.hidden = true
+    moving = false
+    root.dataset.moving = 'false'
+  }
+
+  function startCoverage() {
+    if (!coverageMotion) coverageMotion = gsap.timeline({ paused: true, onUpdate: draw,
+      onComplete: finishCoverage, onReverseComplete: finishCoverageBack })
+      .to(expansion, { progress: 1, duration: 11, ease: 'none' })
+    coverageActive = true
+    coverage.hide()
+    svg.style.visibility = 'hidden'
+    if (reducedMotion.matches || !context) {
+      coverageMotion.pause().progress(1, true)
+      finishCoverage()
+    } else {
+      moving = true
+      root.dataset.moving = 'true'
+      canvas.hidden = false
+      lastCoveragePaint = 0
+      draw()
+      coverageMotion.timeScale(1).play()
+      if (expansion.progress === 1) finishCoverage()
+    }
+  }
+
   const sizeObserver = new ResizeObserver(() => {
     const width = root.clientWidth, height = root.clientHeight
     if (!width || !height) return
@@ -177,7 +242,8 @@ export function mountParcelResolution(root, reducedMotion, initialStep = 0) {
     surfaces.forEach((surface) => surface.setAttribute('viewBox', `0 0 ${width} ${height}`))
     viewports.forEach((viewport) => viewport.setAttribute('transform', `translate(${view.x} ${view.y}) scale(${scale})`))
     canvas.width = Math.round(width * view.ratio); canvas.height = Math.round(height * view.ratio)
-    draw()
+    if (coverageActive && expansion.progress === 1 && !moving) coverage.snapshot(view)
+    else draw()
   })
   sizeObserver.observe(root)
   const onPreferenceChange = () => { if (reducedMotion.matches) goTo(target) }
@@ -190,6 +256,7 @@ export function mountParcelResolution(root, reducedMotion, initialStep = 0) {
     destroy() {
       destroyed = true
       timeline.kill()
+      coverageMotion?.kill()
       sizeObserver.disconnect()
       reducedMotion.removeEventListener('change', onPreferenceChange)
     },

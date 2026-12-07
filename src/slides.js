@@ -9,10 +9,11 @@ const sourceLinks = (...keys) => `<div class="slide-sources">${keys.map((key) =>
   return `<a href="${url}" target="_blank" rel="noopener">${title}${icon('arrow-up-right')}</a>`
 }).join('')}</div>`
 
-const heading = (eyebrow, title, lead = '') => `<div class="slide-heading" data-reveal>
+const heading = (eyebrow, title, lead = '', extra = '') => `<div class="slide-heading" data-reveal>
   ${eyebrow ? `<div class="eyebrow"><span></span>${eyebrow}</div>` : ''}
   <h1 id="slide-title" tabindex="-1">${title}</h1>
   ${lead ? `<p class="lead">${lead}</p>` : ''}
+  ${extra}
 </div>`
 
 const planSource = (pages) => `<p class="fine-print source-note">Source: Soa pilot plan, 6 December 2026, ${pages}</p>`
@@ -396,8 +397,20 @@ there is another family waiting for an answer.`, 'End of the opening story. The 
   {
     id: 'thank-you', name: 'Thank you',
     closingStep: 1,
-    notes: 'End of presentation. The same neighborhood map continues from the preceding slide. Four overlapping fictional claims become separate parcels for Nadia, Samuel, Amina and Joseph. This represents an intended outcome after competent review, not actual disputes resolved by this proposal. Invite questions about the proposed Soa pilot.',
+    notes: 'The same neighborhood map continues from the preceding slide. Four overlapping fictional claims become separate parcels for Nadia, Samuel, Amina and Joseph. This represents an intended outcome after competent review, not actual disputes resolved by this proposal. Advance to the Q&A for the proposed expansion from Soa through Yaoundé to Cameroon.',
     render: () => closingPanel(),
     closingCopy: () => heading('', 'Thank you<br>for your<br>attention', 'Digital Cadastre Transformation in Cameroon'),
+  },
+  {
+    id: 'questions', name: 'Questions and answers', closingStep: 2,
+    notes: 'Invite questions while the parcel illustration pulls back to Soa, then Yaoundé, then Cameroon. Green coverage represents the proposed ambition, not measured deployment or validated land records. Local coverage circles are illustrative, not municipal boundaries. Expansion depends on demonstrated source associations, public approval, accepted integration updates, staff capability and citizen communication. The four starting parcels remain fictional. Geographic sources: Natural Earth country outlines, geoBoundaries regions and OpenStreetMap roads. Approximate Soa anchor: PNDP, Soa Citizen Report Card, June 2022, p. 15, 3°59 N / 11°36 E: https://www.pndp.org/documents/RAPPORT_SOA.pdf. Pilot plan pp. 1–3 and 6 supply the staged ambition. End of presentation.',
+    render: () => closingPanel(),
+    closingCaption: 'Illustrative expansion, subject to readiness. Map: <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a>, <a href="https://www.geoboundaries.org/" target="_blank" rel="noopener">geoBoundaries</a>, <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>',
+    closingCopy: () => heading('Discussion', 'Questions<br>&amp; answers', 'A proposed path from Soa to nationwide coverage',
+      `<ol class="coverage-stages" aria-label="Proposed expansion stages">
+        <li class="coverage-step" data-place="soa" aria-current="step"><strong>Soa</strong><span>Pilot</span></li>
+        <li class="coverage-step" data-place="yaounde"><strong>Yaoundé</strong><span>Extend</span></li>
+        <li class="coverage-step" data-place="cameroon"><strong>Cameroon</strong><span>Replicate</span></li>
+      </ol>`),
   },
 ]
