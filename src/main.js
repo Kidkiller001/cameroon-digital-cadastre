@@ -142,9 +142,9 @@ function showSlide(index, { updateHash = true, focus = false } = {}) {
       outgoing.querySelector('h1')?.removeAttribute('id')
       copy.insertAdjacentHTML('beforeend', slide.closingCopy())
       closingCopyAnimation = gsap.timeline()
-        .to(outgoing, { autoAlpha: 0, y: -16, duration: .32, onComplete: () => outgoing.remove() }, 0)
-        .fromTo(copy.lastElementChild, { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: .6,
-          ease: 'power2.out', clearProps: 'opacity,visibility,transform' }, .15)
+        .to(outgoing, { autoAlpha: 0, y: -12, duration: .2, onComplete: () => outgoing.remove() }, 0)
+        .fromTo(copy.lastElementChild, { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: .4,
+          ease: 'power2.out', clearProps: 'opacity,visibility,transform' }, .1)
     } else {
       closingCopyAnimation?.kill()
       copy.innerHTML = slide.closingCopy()

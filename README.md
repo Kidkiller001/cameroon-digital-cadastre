@@ -25,8 +25,14 @@ The opening flight uses [Natural Earth 1:110m country polygons](https://github.c
 
 Slide sections reveal in sequence. The last two slides share one full-background neighborhood map. Advancing to the thank-you slide smoothly resolves four fictional overlapping claims and types the owner names into the same parcels. Going back reverses the sequence, including during an unfinished transition. These animations respect reduced-motion preferences, which show each slide's settled view immediately. The PDF and PowerPoint downloads capture those settled views.
 
+The closing sequence lasts about 1.6 seconds. Static neighborhood details stay on their own SVG layer. A temporary Canvas draws the moving parcels, then hands back to SVG at either endpoint, preserving selectable text in exports. Cached viewport dimensions avoid layout reads during animation.
+
 Bundled roads come from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/), via the [OpenMapTiles](https://openmaptiles.org/) schema and the OpenFreeMap planet tileset dated 22 November 2026. Street geometry is simplified. The sample parcel polygons are drawn within a block defined by streets. The map uses no runtime map-service requests and has a Canvas 2D fallback.
 
 ## Regenerate downloads
 
 The export menu serves the PDF and PowerPoint files in `public/exports/`. After editing the deck, run `npx playwright install chromium` once and then `npm run export` to refresh both downloads. PowerPoint uses full-slide images with speaker notes. The PDF preserves selectable text and freezes the map at each slide's camera position.
+
+## Check the closing animation
+
+After installing Chromium, run `npm run test:closing`. It checks shared-diagram continuity, completion time, SVG mutation and layout-read budgets, reversal, resizing, reduced motion and the SVG fallback when Canvas is unavailable. GitHub Actions runs it alongside the production build.
