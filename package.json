@@ -6,6 +6,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "test:closing": "node scripts/check-closing.mjs",
     "export": "node scripts/export-deck.mjs"
   },
   "type": "module",
