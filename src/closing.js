@@ -53,6 +53,7 @@ export function closingPanel() {
         </g>
       </svg>
       <canvas class="closing-motion" aria-hidden="true" hidden></canvas>
+      <svg class="coverage-drawing" viewBox="0 0 1600 1000" role="img" aria-label="Proposed expansion from Soa through Yaoundé to Cameroon" hidden></svg>
     </figure>
     <div class="closing-shade" aria-hidden="true"></div>
     <div class="closing-copy"></div>

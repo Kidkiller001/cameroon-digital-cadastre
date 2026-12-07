@@ -7,6 +7,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test:closing": "node scripts/check-closing.mjs",
+    "test:coverage": "node scripts/check-coverage.mjs",
     "export": "node scripts/export-deck.mjs"
   },
   "type": "module",
