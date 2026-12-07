@@ -239,6 +239,10 @@ h1:focus { outline: none; }
 .closing-shade { position: absolute; z-index: 1; inset: 0; pointer-events: none; background: linear-gradient(90deg, #20372bf2, #20372bcc 27%, #20372b85 43%, #20372b00 65%); }
 .closing-caption { position: absolute; z-index: 2; right: var(--gutter); bottom: 80px; color: #b7cdb0; font: 500 .65rem var(--mono); }
 .resolution-name { letter-spacing: -.035em; }
+.team-credits { margin-top: 24px; }
+.team-credits-label { color: var(--accent); font: 500 .65rem var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.team-names { display: grid; gap: 5px; list-style: none; padding: 0; margin: 10px 0 0; color: #e5eddc; font-size: clamp(.85rem, 1.25vw, 1.15rem); line-height: 1.4; }
+.stage[data-slide="thank-you"]:has(.team-credits) h1 { font-size: clamp(3rem, 6vw, 6.5rem); }
 .coverage-stages { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; width: min(100%, 560px); list-style: none; padding: 0; margin: 24px 0 0; }
 .coverage-step { border-top: 2px solid #79937055; padding-top: 12px; color: #adc0a2; transition: color .4s, border-color .4s; }
 .coverage-step strong { display: block; font: 700 clamp(1rem, 1.8vw, 1.6rem)/1.1 var(--display); }
@@ -334,6 +338,9 @@ h1:focus { outline: none; }
   .closing-layout h1 { font-size: clamp(2.7rem, 11vw, 4.3rem); }
   .closing-layout .lead { font-size: 1rem; max-width: 36ch; }
   .closing-layout .eyebrow { font-size: .59rem; }
+  .team-credits { margin-top: 14px; }
+  .team-names { gap: 3px; margin-top: 7px; font-size: .8rem; }
+  .stage[data-slide="thank-you"]:has(.team-credits) h1 { font-size: clamp(2.1rem, 8vw, 3rem); }
   .closing-shade { background: linear-gradient(#20372bf2, #20372be6 22%, #20372b40 44%, #20372b00 60%); }
   .closing-caption { left: var(--gutter); right: auto; bottom: 79px; font-size: .57rem; }
   .coverage-stages { margin-top: 12px; gap: 12px; }

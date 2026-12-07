@@ -399,7 +399,17 @@ there is another family waiting for an answer.`, 'End of the opening story. The 
     closingStep: 1,
     notes: 'The same neighborhood map continues from the preceding slide. Four overlapping fictional claims become separate parcels for Nadia, Samuel, Amina and Joseph. This represents an intended outcome after competent review, not actual disputes resolved by this proposal. Advance to the Q&A for the proposed expansion from Soa through Yaoundé to Cameroon.',
     render: () => closingPanel(),
-    closingCopy: () => heading('', 'Thank you<br>for your<br>attention', 'Digital Cadastre Transformation in Cameroon'),
+    closingCopy: () => heading('', 'Thank you<br>for your<br>attention', 'Digital Cadastre Transformation in Cameroon',
+      `<section class="team-credits" aria-label="Presentation team">
+        <p class="team-credits-label">Group 5</p>
+        <ul class="team-names">
+          <li>Keabou Nguemabio Thomson</li>
+          <li>Takem II Emmanuel Tobie</li>
+          <li>Umar Muhamad Sani</li>
+          <li>Abdoullahi Bello</li>
+          <li>Kamelieu Ngameni Joris</li>
+        </ul>
+      </section>`),
   },
   {
     id: 'questions', name: 'Questions and answers', closingStep: 2,
