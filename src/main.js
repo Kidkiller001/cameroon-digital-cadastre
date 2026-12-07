@@ -14,6 +14,7 @@ import {
 import { sources } from './content.js'
 import { icon } from './graphics.js'
 import { slides } from './slides.js'
+import { mountParcelResolution } from './resolution.js'
 
 const icons = {
   Archive, ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, BookOpenCheck,
@@ -27,6 +28,8 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 let active = -1
 let slideAnimation
 let mapTour
+let parcelResolution
+let closingCopyAnimation
 
 document.querySelector('#app').innerHTML = `<div class="deck">
   <main class="stage" id="stage" aria-labelledby="slide-title"></main>
@@ -65,11 +68,19 @@ function animateSlide(root, direction) {
   if (reducedMotion.matches) return
   const elements = root.querySelectorAll('[data-reveal]')
   const bars = root.querySelectorAll('.bar-fill')
+  const sequence = root.querySelectorAll('.problem-grid > article, .editorial-columns > article, .workflow-step, .evidence-layers > li, .roadmap > li, .case-example, .role-card, .evidence-node')
   slideAnimation = gsap.timeline()
   if (elements.length) {
     slideAnimation.from(elements, { autoAlpha: 0, x: direction * 13, y: 7, duration: .42,
       stagger: .06, ease: 'power2.out', clearProps: 'opacity,visibility,transform' })
   }
+  if (sequence.length) {
+    slideAnimation.from(sequence, { autoAlpha: 0, y: 18, duration: .5, stagger: .085,
+      ease: 'power2.out', clearProps: 'opacity,visibility,transform' }, .18)
+  }
+  const donut = root.querySelector('.donut')
+  if (donut) slideAnimation.from(donut, { scale: .86, rotation: -25, autoAlpha: 0, duration: .8,
+    ease: 'power2.out', clearProps: 'opacity,visibility,transform' }, .15)
   if (bars.length) {
     slideAnimation.fromTo(bars, { scaleX: 0 }, { scaleX: 1, duration: .55, stagger: .045,
       ease: 'power2.out', clearProps: 'transform' }, .17)
@@ -82,11 +93,19 @@ function showSlide(index, { updateHash = true, focus = false } = {}) {
   const direction = index > active ? 1 : -1
   const isMap = slide.mapStep !== undefined
   const sharedMap = isMap && slides[active]?.mapStep !== undefined
+  const isClosing = slide.closingStep !== undefined
+  const sharedClosing = isClosing && slides[active]?.closingStep !== undefined
+  if (!sharedClosing) {
+    parcelResolution?.destroy()
+    parcelResolution = undefined
+    closingCopyAnimation?.kill()
+    closingCopyAnimation = undefined
+  }
   active = index
   stage.dataset.slide = slide.id
-  deck.classList.toggle('on-dark', isMap || ['recommendation', 'thank-you'].includes(slide.id))
+  deck.classList.toggle('on-dark', isMap || ['the-story', 'africa', 'recommendation', 'thank-you'].includes(slide.id))
 
-  if (!sharedMap) {
+  if (!sharedMap && !sharedClosing) {
     mapTour?.destroy()
     mapTour = undefined
     stage.innerHTML = slide.render()
@@ -111,6 +130,30 @@ function showSlide(index, { updateHash = true, focus = false } = {}) {
     }
   }
 
+  if (isClosing) {
+    const scene = stage.querySelector('[data-closing]')
+    const copy = scene.querySelector('.closing-copy')
+    if (sharedClosing && !reducedMotion.matches) {
+      slideAnimation?.kill()
+      closingCopyAnimation?.kill()
+      const outgoing = copy.lastElementChild
+      copy.querySelectorAll('[aria-hidden="true"]').forEach((child) => child.remove())
+      outgoing.setAttribute('aria-hidden', 'true')
+      outgoing.querySelector('h1')?.removeAttribute('id')
+      copy.insertAdjacentHTML('beforeend', slide.closingCopy())
+      closingCopyAnimation = gsap.timeline()
+        .to(outgoing, { autoAlpha: 0, y: -16, duration: .32, onComplete: () => outgoing.remove() }, 0)
+        .fromTo(copy.lastElementChild, { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: .6,
+          ease: 'power2.out', clearProps: 'opacity,visibility,transform' }, .15)
+    } else {
+      closingCopyAnimation?.kill()
+      copy.innerHTML = slide.closingCopy()
+    }
+    animated = copy
+    if (sharedClosing) parcelResolution.goTo(slide.closingStep)
+    else parcelResolution = mountParcelResolution(scene, reducedMotion, slide.closingStep)
+  }
+
   count.textContent = `${index + 1} / ${slides.length}`
   announcement.textContent = `Slide ${index + 1} of ${slides.length}. ${slide.name}.`
   previous.disabled = index === 0
@@ -124,8 +167,13 @@ function showSlide(index, { updateHash = true, focus = false } = {}) {
     stage.querySelector('h1')?.focus({ preventScroll: true })
     window.scrollTo(0, 0)
   }
-  animateSlide(animated, direction)
+  if (!sharedClosing) animateSlide(animated, direction)
 }
+
+reducedMotion.addEventListener('change', () => {
+  if (reducedMotion.matches) slideAnimation?.progress(1)
+  if (reducedMotion.matches) closingCopyAnimation?.progress(1)
+})
 
 document.querySelector('#notes').addEventListener('click', () => {
   dialogTitle.textContent = 'Speaker notes and sources'

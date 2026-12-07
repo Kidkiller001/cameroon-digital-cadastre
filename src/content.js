@@ -1,4 +1,29 @@
 export const sources = {
+  kenyaPortal: {
+    title: 'Kenya · Ardhisasa',
+    detail: 'Official platform: citizens submit land-service applications and receive government responses. Accessed 7 December 2026.',
+    url: 'https://ardhisasa.lands.go.ke/',
+  },
+  kenyaReview: {
+    title: 'Kenya · Ombudsman, March 2025',
+    detail: 'Commission on Administrative Justice, 21 March 2025. Incomplete digitization and platform shortcomings contributed to delays. Complaint evidence does not measure all transactions.',
+    url: 'https://mail.ombudsman.go.ke/ombudsman-calls-urgent-reforms-land-administration',
+  },
+  kenyaMinistry: {
+    title: 'Kenya · Land ministry, May 2025',
+    detail: 'State Department for Lands, 20 May 2025. Reported automated services alongside continued manual processes, low digital literacy and funding limits.',
+    url: 'https://www.lands.go.ke/state-department-lands-makes-major-strides-reforms-and-digitization',
+  },
+  rwanda: {
+    title: 'World Bank / RNRA · Rwanda study, 2016',
+    detail: 'Ali, Deininger and Duponchel (2016), study with Rwanda Natural Resources Authority, republished by FCDO in 2019. Local land managers increased registered sales, with no increase found for inheritance transactions. These findings do not estimate effects in Soa.',
+    url: 'https://www.gov.uk/research-for-development-outputs/improving-sustainability-of-land-administration-through-decentralized-service-provision-evidence-from-rwanda',
+  },
+  reforms: {
+    title: 'MINDCAF · Digitization scoping, October 2026',
+    detail: 'Announcement dated 16 October 2026 of the 15 October workshop with Orange Cameroon. Intended shared platform and modernized procedures, not verified implementation coverage.',
+    url: 'https://mindcaf.gov.cm/fr/publications/395/',
+  },
   ins: {
     title: 'INS · EESI3 housing data',
     detail: '2021 survey, table 2.10, PDF page 46. Weighted national household estimates.',
@@ -64,17 +89,18 @@ export const targets = [
 ]
 
 export const steps = [
-  ['inbox', 'Receive', 'Check access and assign a case reference.'],
-  ['files', 'Link', 'Find the title, plan and earlier decisions.'],
-  ['scan-search', 'Examine', 'Compare records and flag gaps or conflicts.'],
-  ['stamp', 'Review', 'An authorized official approves or refers.'],
-  ['message-square-check', 'Respond', 'Give the result, limits and correction route.'],
+  ['inbox', 'Contribute', 'Keep citizen documents and claim history with their sources.'],
+  ['files', 'Associate', 'Check the link to the official parcel and title references.'],
+  ['scan-search', 'Verify', 'Compare sources. Record findings, gaps and uncertainty.'],
+  ['git-compare', 'Handle conflicts', 'Keep both versions. Assign competent review and a next action.'],
+  ['stamp', 'Respond', 'An authorized official approves a result or reasoned referral.'],
+  ['layers', 'Integrate and reuse', 'Specialists submit reviewed updates for institutional acceptance.'],
 ]
 
 export const milestones = [
   ['handshake', 'Agree the scope', 'Name the responsible office, assign roles and inspect existing tools.'],
   ['scan-line', 'Digitize active files', 'Link readable copies and record where originals are kept.'],
-  ['shield-check', 'Test internal review', 'Staff demonstrate how they handle consistent, missing and conflicting evidence.'],
+  ['shield-check', 'Test internal review', 'Practice difficult cases. Test permissions, recovery and integration.'],
   ['messages-square', 'Open citizen access', 'Offer an assisted desk, status updates and a correction route.'],
   ['chart-no-axes-combined', 'Evaluate the pilot', 'Review comparable cases and decide whether to revise or extend.'],
 ]

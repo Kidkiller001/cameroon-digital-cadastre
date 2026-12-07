@@ -3,19 +3,42 @@ import regionData from './regions.json'
 import regionalRoadData from './regional-roads.json'
 import cityRoadData from './yaounde-roads.json'
 import districtData from './district.json'
+import worldCountries from './world-countries.json'
 
 const [longitude, latitude] = boundaries.city
 const kmPerDegree = 111.2
 const localLongitude = kmPerDegree * Math.cos(latitude * Math.PI / 180)
 
-function project([lon, lat]) {
+export function project([lon, lat]) {
   return [(lon - longitude) * localLongitude, (latitude - lat) * kmPerDegree]
 }
 
-export const countries = boundaries.outline.map(({ name, polygons }) => ({
-  name,
-  shapes: polygons.map((ring) => ring.map(project)),
+const countryPalette = ['#82976a', '#71956c', '#9caa78', '#638a6c', '#8d9f70', '#a2ad7c', '#789c81']
+export const countries = worldCountries.map((country) => {
+  const { polygons } = country
+  return { ...country, polygons, shapes: polygons.map((ring) => ring.map(project)),
+    color: countryPalette[(country.color - 1) % countryPalette.length] }
+})
+export const localCountries = boundaries.outline.map(({ name, polygons }) => ({ name, shapes: polygons.map((ring) => ring.map(project)) }))
+
+const labeledCountries = ['Algeria', 'Egypt', 'Nigeria', 'Cameroon', 'Kenya', 'Democratic Republic of the Congo', 'South Africa']
+export const countryLabels = countries.filter(({ name }) => labeledCountries.includes(name)).map(({ name, center }) => ({
+  name: name === 'Democratic Republic of the Congo' ? 'DR Congo' : name,
+  center: project(center),
 }))
+
+export const earthRadius = 6371
+export function globePoint([lon, lat]) {
+  const radians = Math.PI / 180
+  const delta = (lon - longitude) * radians
+  const phi = lat * radians
+  const origin = latitude * radians
+  return [
+    earthRadius * Math.cos(phi) * Math.sin(delta),
+    earthRadius * (Math.cos(origin) * Math.cos(phi) * Math.cos(delta) + Math.sin(origin) * Math.sin(phi) - 1),
+    earthRadius * (Math.sin(origin) * Math.cos(phi) * Math.cos(delta) - Math.cos(origin) * Math.sin(phi)),
+  ]
+}
 
 const regionColors = ['#7a9a62', '#899364', '#81995e', '#769376', '#8ca573',
   '#648765', '#8e9d72', '#5f876d', '#87a177', '#6d9467']
@@ -53,20 +76,24 @@ export const plotHeight = .245
 const parcelColors = ['#e1d29a', '#b9c68a', '#d2ab77', '#a8bd98', '#d3bf81', '#b9c68a']
 export const parcels = districtData.parcels.map((plot, index) => ({ ...plot, color: parcelColors[index] }))
 
-export const stops = [
-  { span: 1370, x: 34, z: -442, tilt: .98, orbit: -.17 },
-  { span: 10.2, x: 0, z: 0, tilt: 1.16, orbit: .035 },
-  { span: .8, x: district[0], z: district[1], tilt: 1.05, orbit: -.14 },
-]
+export const stops = {
+  [-2]: { span: 16600, x: 120, z: -180, tilt: 1.54, orbit: 0 },
+  [-1]: { span: 9600, x: 550, z: 350, tilt: 1.38, orbit: -.035 },
+  0: { span: 1370, x: 34, z: -442, tilt: .98, orbit: -.17 },
+  1: { span: 10.2, x: 0, z: 0, tilt: 1.16, orbit: .035 },
+  2: { span: .8, x: district[0], z: district[1], tilt: 1.05, orbit: -.14 },
+}
 
 export function frame(view, width, height) {
   const portrait = width <= 720 && height > width
   const aspect = width / height
-  const span = view.span * Math.max(1, .67 / aspect)
+  const overview = portrait ? limit((view.span - 2000) / 7600) : 0
+  const span = view.span * Math.max(1, (.67 + overview * .23) / aspect)
   return { span, shiftX: portrait ? 0 : .145, shiftY: portrait ? .08 : .008 }
 }
 
-const limit = (amount) => Math.min(1, Math.max(0, amount))
+export const limit = (amount) => Math.min(1, Math.max(0, amount))
+export const unfoldAt = (position) => limit((position + 1.96) / .86)
 
 export function roadVisibility(span) {
   return [

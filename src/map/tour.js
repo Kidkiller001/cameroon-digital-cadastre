@@ -1,12 +1,12 @@
 import { gsap } from 'gsap'
 import { createFallback } from './fallback.js'
-import { cities, parcelReveal, parcels, plotHeight, regions, stops } from './geography.js'
+import { cities, countryLabels, parcelReveal, parcels, plotHeight, regions, stops } from './geography.js'
 import { createScene } from './scene.js'
 
 const mix = (start, end, amount) => start + (end - start) * amount
 
 function cameraAt(position) {
-  const index = Math.min(1, Math.floor(position))
+  const index = Math.max(-2, Math.min(1, Math.floor(position)))
   const fraction = position - index
   const start = stops[index]
   const end = stops[index + 1]
@@ -32,10 +32,12 @@ export function mountMap(root, reducedMotion, initialStep) {
     return
   }
 
-  labels.innerHTML = cities.map(({ name, label }) => `<span class="city-marker ${label}"><i></i><b>${name}</b></span>`).join('')
+  labels.innerHTML = countryLabels.map(({ name }) => `<span class="country-marker${name === 'Cameroon' ? ' country-focus' : ''}" hidden>${name}</span>`).join('')
+    + cities.map(({ name, label }) => `<span class="city-marker ${label}"><i></i><b>${name}</b></span>`).join('')
     + regions.map(({ name }) => `<span class="region-marker">${name}</span>`).join('')
     + parcels.map(() => `<div class="parcel-question" hidden><span>?</span></div>`).join('')
   const cityMarkers = [...labels.querySelectorAll('.city-marker')]
+  const countryMarkers = [...labels.querySelectorAll('.country-marker')]
   const regionMarkers = [...labels.querySelectorAll('.region-marker')]
   const plotMarkers = [...labels.querySelectorAll('.parcel-question')]
   const state = { position: initialStep }
@@ -52,13 +54,21 @@ export function mountMap(root, reducedMotion, initialStep) {
   function render() {
     if (!sizeReady) return
     const { position } = state
+    root.dataset.position = position.toFixed(4)
     renderer.draw(cameraAt(position), position)
+    countryMarkers.forEach((element, index) => {
+      element.hidden = position < -1.25 || position > -.35
+      if (!element.hidden) {
+        element.style.opacity = Math.min(1, (position + 1.25) * 5, (-.35 - position) * 4)
+        place(element, countryLabels[index].center, 0)
+      }
+    })
     cityMarkers.forEach((element, index) => {
-      element.hidden = index === 0 ? position > 1.46 : position > .28
+      element.hidden = position < -.2 || (index === 0 ? position > 1.46 : position > .28)
       if (!element.hidden) place(element, cities[index].center, .19)
     })
     regionMarkers.forEach((element, index) => {
-      element.hidden = position > .17
+      element.hidden = position < -.2 || position > .17
       if (!element.hidden) place(element, regions[index].center, .13)
     })
     plotMarkers.forEach((element, index) => {
@@ -79,13 +89,16 @@ export function mountMap(root, reducedMotion, initialStep) {
   function goTo(index) {
     motion?.kill()
     target = index
+    root.dataset.moving = 'true'
     if (reducedMotion.matches) {
       state.position = index
       render()
+      root.dataset.moving = 'false'
     } else {
       motion = gsap.to(state, {
-        position: index, duration: Math.max(.45, Math.abs(index - state.position) * 2.15),
+        position: index, duration: Math.max(.55, Math.min(4.5, Math.abs(index - state.position) * 2.65)),
         ease: 'power2.inOut', onUpdate: render,
+        onComplete: () => { root.dataset.moving = 'false' },
       })
     }
   }
@@ -97,6 +110,7 @@ export function mountMap(root, reducedMotion, initialStep) {
   reducedMotion.addEventListener('change', onPreferenceChange)
   message.hidden = true
   root.dataset.ready = 'true'
+  root.dataset.moving = 'false'
   return {
     goTo,
     destroy() {

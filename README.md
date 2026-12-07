@@ -1,6 +1,6 @@
 # Digital cadastre in Cameroon
 
-A classroom presentation on a proposed public land-title verification service for Soa. It uses Vite, GSAP and Three.js.
+A classroom presentation on a proposed public land-title verification service for Soa. Citizen contributions, official review and specialist integration connect each response with reusable land-record evidence. It uses Vite, GSAP and Three.js.
 
 ## Run locally
 
@@ -13,11 +13,17 @@ Use the arrow keys or the slide controls to present. The map advances with the s
 
 `npm run build` writes the deployable site to `dist/`. GitHub Actions verifies the build. The production presentation is deployed with Vercel.
 
-The opening story, case examples and parcel divisions are fictional. Published surveys supply context. Service targets are planning estimates from the ECE final assessment.
+The 25-slide sequence opens with Earth, Africa and Cameroon, then introduces an imagined family and competing claims. Kenya and Rwanda provide dated, sourced lessons before the Cameroon evidence and proposed Soa workflow. The deck also covers accepted data updates, specialist fieldwork, inclusion, institutional responsibility and expansion conditions.
+
+The opening story, case examples and parcel divisions are fictional. Published surveys supply context. The supplied *Cameroon cadastre pilot plan* (6 December 2026) informs the proposal and planning targets. No operational baseline or pilot results have been measured. Country comparisons describe published findings, not fieldwork by the project team or predicted effects in Soa.
 
 ## Map data
 
 Country outlines and city positions come from [Natural Earth](https://www.naturalearthdata.com/). The ten region polygons come from [geoBoundaries v6, Cameroon ADM1](https://www.geoboundaries.org/api/current/gbOpen/CMR/ADM1/), credited to geoBoundaries and Wikimedia under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Region boundaries are simplified for presentation.
+
+The opening flight uses [Natural Earth 1:110m country polygons](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_admin_0_countries.geojson), bundled with only map-related fields in `src/map/world-countries.json`. One Three.js canvas morphs Earth into a country-divided Africa map and follows Cameroon, Yaoundé and the illustrative parcels. More detailed local outlines fade in during the approach. No runtime map-service requests are needed.
+
+Slide sections reveal in sequence. The last two slides share one full-background neighborhood map. Advancing to the thank-you slide smoothly resolves four fictional overlapping claims and types the owner names into the same parcels. Going back reverses the sequence, including during an unfinished transition. These animations respect reduced-motion preferences, which show each slide's settled view immediately. The PDF and PowerPoint downloads capture those settled views.
 
 Bundled roads come from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/), via the [OpenMapTiles](https://openmaptiles.org/) schema and the OpenFreeMap planet tileset dated 22 November 2026. Street geometry is simplified. The sample parcel polygons are drawn within a block defined by streets. The map uses no runtime map-service requests and has a Canvas 2D fallback.
 
