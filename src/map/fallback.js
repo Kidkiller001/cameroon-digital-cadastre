@@ -1,4 +1,4 @@
-import { countries, frame, parcelReveal, parcels, plotHeight, regions, roadLayers, roadVisibility } from './geography.js'
+import { countries, earthRadius, frame, globePoint, limit, parcelReveal, parcels, plotHeight, project, regions, roadLayers, roadVisibility, unfoldAt } from './geography.js'
 
 export function createFallback(container) {
   const canvas = document.createElement('canvas')
@@ -19,7 +19,7 @@ export function createFallback(container) {
     const sin = Math.sin(view.orbit)
     return [
       (dx * cos - dz * sin) * scale + width * (.5 + framing.shiftX),
-      (dz * cos + dx * sin) * scale * Math.sin(view.tilt) - y * .2 * scale + height * (.5 + framing.shiftY),
+      (dz * cos + dx * sin) * scale * Math.sin(view.tilt) - y * Math.cos(view.tilt) * scale + height * (.5 + framing.shiftY),
     ]
   }
 
@@ -55,15 +55,50 @@ export function createFallback(container) {
       framing = frame(view, width, height)
       context.fillStyle = '#203a31'
       context.fillRect(0, 0, width, height)
-      for (const { name, shapes } of countries) {
+      const unfold = unfoldAt(step)
+      if (unfold < .7) {
+        const [left, top] = point(0, -earthRadius, 0)
+        context.globalAlpha = 1 - unfold / .7
+        context.beginPath()
+        context.arc(left, top, earthRadius * height / framing.span, 0, Math.PI * 2)
+        context.fillStyle = '#172f28'
+        context.fill()
+        context.globalAlpha = 1
+      }
+      for (const { name, polygons, color } of countries) {
         const active = name === 'Cameroon'
-        for (const ring of shapes) {
-          polygon(ring, active ? '#719361' : '#2e493e', active ? '#aebe83' : '#4c6a5a', active ? 1.2 : 1)
+        for (const ring of polygons) {
+          const vertices = ring.map((coordinate) => {
+            const sphere = globePoint(coordinate)
+            const [x, z] = project(coordinate)
+            return { position: [sphere[0] + (x - sphere[0]) * unfold, sphere[1] + (-35 - sphere[1]) * unfold, sphere[2] + (z - sphere[2]) * unfold],
+              visibility: sphere[0] * Math.sin(view.orbit) * Math.cos(view.tilt) + (sphere[1] + earthRadius) * Math.sin(view.tilt) + sphere[2] * Math.cos(view.orbit) * Math.cos(view.tilt) }
+          })
+          const clipped = []
+          for (let i = 0; i < vertices.length; i++) {
+            const a = vertices[i], b = vertices[(i + 1) % vertices.length]
+            if (unfold >= .8 || a.visibility >= 0) clipped.push(a.position)
+            if (unfold < .8 && (a.visibility >= 0) !== (b.visibility >= 0)) {
+              const t = a.visibility / (a.visibility - b.visibility)
+              clipped.push(a.position.map((value, j) => value + (b.position[j] - value) * t))
+            }
+          }
+          if (clipped.length < 3) continue
+          context.beginPath()
+          clipped.forEach((vertex, i) => { const p = point(...vertex); i ? context.lineTo(...p) : context.moveTo(...p) })
+          context.closePath()
+          context.fillStyle = active ? '#b5c882' : step < -.4 ? color : '#2e493e'
+          context.strokeStyle = step < -.4 ? '#b7c893' : '#4c6a5a'
+          context.lineWidth = .8
+          context.fill()
+          context.stroke()
         }
       }
+      context.globalAlpha = limit((step + .55) / .55)
       for (const { shapes, color } of regions) {
         for (const ring of shapes) polygon(ring, color, '#d6dfa1', .85, .09)
       }
+      context.globalAlpha = 1
       const levels = roadVisibility(view.span)
       roadLayers.forEach(({ roads, weights, height: y }, index) => {
         if (levels[index] <= .01) return

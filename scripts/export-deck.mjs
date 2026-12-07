@@ -31,6 +31,8 @@ try {
 
   const total = Number((await page.locator('#slide-count').innerText()).split('/')[1])
   for (let index = 0; index < total; index++) {
+    const slideSources = await page.locator('.slide-sources a').evaluateAll((links) =>
+      links.map((link) => `${link.textContent.trim()}: ${link.href}`))
     await page.locator('#notes').click()
     const notes = await page.locator('.notes-copy').textContent()
     await page.keyboard.press('Escape')
@@ -49,7 +51,7 @@ try {
     const slide = deck.addSlide()
     slide.addImage({ data: `image/jpeg;base64,${screenshot.toString('base64')}`, ...wide,
       altText: await page.locator('#slide-title').innerText() })
-    slide.addNotes(notes)
+    slide.addNotes(slideSources.length ? `${notes}\n\nSources\n${slideSources.join('\n')}` : notes)
 
     if (onMap) {
       // Preserve the canvas as a print-safe image while retaining live map labels in the PDF.

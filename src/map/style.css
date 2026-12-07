@@ -1,4 +1,4 @@
-.stage:is([data-slide="the-conflict"], [data-slide="yaounde"], [data-slide="parcels"]) { padding: 0; }
+.stage:is([data-slide="the-story"], [data-slide="africa"], [data-slide="the-conflict"], [data-slide="yaounde"], [data-slide="parcels"]) { padding: 0; }
 .geo-scene { position: relative; isolation: isolate; overflow: hidden; min-height: 100svh; color: #edf2e8; }
 .geo-viewport, .geo-surface, .geo-surface > canvas, .geo-labels { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .geo-viewport { background: #203a31; }
@@ -16,10 +16,17 @@
 .geo-copy h1 { color: #f5f6e5; font-size: clamp(3.25rem, 7.7vw, 8rem); }
 .geo-copy .eyebrow { color: var(--accent); }
 .geo-copy .lead { color: #e3ebd7; }
+.geo-scene[data-step="-2"] .geo-copy { width: min(64%, 900px); }
+.geo-scene[data-step="-2"] .geo-copy h1 { font-size: clamp(3rem, 5.7vw, 6.2rem); }
+.geo-copy h1 em { font-style: normal; color: var(--accent); }
+.geo-scene[data-step="-2"] .geo-copy .eyebrow { max-width: 34ch; line-height: 1.5; }
+.stage[data-slide="parcels"] .geo-copy h1 { font-size: clamp(3rem, 6vw, 6.1rem); }
 .geo-attribution { position: absolute; left: clamp(16px, 2.7vw, 46px); bottom: max(66px, calc(env(safe-area-inset-bottom) + 52px)); display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 7px; border-radius: 4px; background: #193027d9; color: #dce6d6; font-size: .65rem; }
 .geo-attribution a { text-underline-offset: 3px; }
 .geo-labels { pointer-events: none; }
-.city-marker, .region-marker, .parcel-question { position: absolute; pointer-events: none; }
+.city-marker, .region-marker, .country-marker, .parcel-question { position: absolute; pointer-events: none; }
+.country-marker { transform: translate(-50%, -50%); color: #eff2d9; text-shadow: 0 1px 5px #102e1e; font: 500 clamp(.6rem, 1vw, .87rem) var(--mono); white-space: nowrap; }
+.country-focus { color: #f2ffc4; background: #193027db; padding: 5px 8px; border: 1px solid #d5e59c; border-radius: 4px; }
 .city-marker { display: flex; align-items: center; gap: 6px; transform: translate(-5px, -50%); }
 .city-marker.to-left { flex-direction: row-reverse; transform: translate(calc(-100% + 5px), -50%); }
 .city-marker i { width: 9px; height: 9px; border: 1px solid #203a31; border-radius: 50%; background: #e2edaf; }
@@ -46,6 +53,10 @@
   .geo-copy { inset: 0 0 auto; width: 100%; padding: 28px var(--gutter) 48px; background: linear-gradient(#1a3027ee, #1a3027b0 60%, #1a302700); }
   .geo-copy h1 { font-size: clamp(2.9rem, 12vw, 5.8rem); }
   .geo-copy .lead { font-size: 1rem; }
+  .geo-scene[data-step="-2"] .geo-copy { width: 100%; }
+  .geo-scene[data-step="-2"] .geo-copy h1 { font-size: clamp(2.7rem, 9.5vw, 4.1rem); }
+  .geo-scene[data-step="-2"] .geo-copy .eyebrow { max-width: none; font-size: .6rem; }
+  .country-marker { font-size: .57rem; }
   .geo-loading { left: 37%; }
   .region-marker { display: none; }
 }

@@ -3,7 +3,8 @@ import {
   GridHelper, Group, Line, LineBasicMaterial, Mesh, MeshBasicMaterial, MeshStandardMaterial,
   OrthographicCamera, Scene, Shape, ShapeGeometry, Vector3, WebGLRenderer,
 } from 'three'
-import { countries, frame, parcelReveal, parcels, plotHeight, regions, roadLayers, roadVisibility } from './geography.js'
+import { frame, limit, localCountries, parcelReveal, parcels, plotHeight, regions, roadLayers, roadVisibility } from './geography.js'
+import { createWorld } from './globe.js'
 
 function flatShape(ring) {
   const shape = new Shape()
@@ -33,7 +34,7 @@ function outline(ring, height, color, opacity = 1) {
 
 function mapCountries(scene) {
   const countryDepth = 35
-  for (const { name, shapes } of countries) {
+  for (const { name, shapes } of localCountries) {
     for (const ring of shapes) {
       if (name !== 'Cameroon') {
         scene.add(shapeMesh(ring, '#2e493e', -countryDepth), outline(ring, -countryDepth + .1, '#4c6a5a'))
@@ -102,7 +103,14 @@ export function createScene(container) {
   const grid = new GridHelper(4800, 76, '#4b6a61', '#355449')
   grid.position.y = -35.5
   scene.add(grid)
-  mapCountries(scene)
+  const world = createWorld(scene)
+  const localDetails = new Group()
+  mapCountries(localDetails)
+  localDetails.traverse((object) => {
+    const materials = Array.isArray(object.material) ? object.material : object.material ? [object.material] : []
+    materials.forEach((material) => { material.transparent = true })
+  })
+  scene.add(localDetails)
 
   const layers = roadLayers.map((layer, index) => {
     const group = new Group()
@@ -149,7 +157,14 @@ export function createScene(container) {
       camera.bottom = -span * (.5 - shiftY)
       camera.far = distance + span * 4 + 30
       camera.updateProjectionMatrix()
-      grid.visible = view.span > 40
+      world.draw(step)
+      const localOpacity = limit((step + .55) / .55)
+      localDetails.visible = localOpacity > 0
+      localDetails.traverse((object) => {
+        const materials = Array.isArray(object.material) ? object.material : object.material ? [object.material] : []
+        materials.forEach((material) => { material.opacity = localOpacity })
+      })
+      grid.visible = step >= -.5 && view.span > 40
       const levels = roadVisibility(view.span)
       layers.forEach((group, index) => {
         group.visible = levels[index] > .01
